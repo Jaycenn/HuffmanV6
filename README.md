@@ -1,4 +1,4 @@
-# Adaptive File Compression (AFC) — v7
+# ByteSize — Adaptive File Compression (AFC)
 
 **This archive is the complete project: compression engine + web application
 (Parts 1 and 2 combined).** Part 2 extended Part 1 in place, so there is one
@@ -8,18 +8,22 @@ codebase, one database schema and one test suite — nothing needs merging.
   hybrid Huffman, AFC1/AFC2 containers) — `CHANGES_v4_engine.md`
 * Web app Part 1 (accounts, queue, batch, `.afcpak` archives, reports, size
   policy, responsive layout) — `CHANGES.md`, first half
-* Web app Part 2 (analytics, entropy estimate, hybrid-tree visualiser,
+* Web app Part 2 (entropy estimate, hybrid-tree visualiser,
   explainer, presets, dark mode) — `CHANGES.md`, second half
 * V7: native acceleration for every preset, and container-aware PDF/DOCX —
   `CHANGES_v7.md`
+* V8: exact DOCX member inventory, reversible XML/token processing and AFC4 —
+  `CHANGES_v8.md`
+* 1.3: immutable preset calls, reproducible corpus tooling, AFC5 integrity,
+  exact PDF Flate recipes (AFC6), and the light-first UI — `CHANGES_1_3.md`
 * Scope/constraint compliance — `SCOPE_NOTES.md`
 * File-size limits and the measured evidence behind them — `SIZE_POLICY.md`
 
 Verify everything with:
 
 ```bash
-python tests/test_app.py          # 214 checks: web app, Parts 1 + 2, the
-                                  # Compress/Decompress split, and V7
+python tests/test_app.py          # web app, storage, native presets,
+                                  # AFC1-AFC6, documents, integrity
 python tools/native_doctor.py     # WHY is the backend Python or C++?
 python tools/preset_bench.py      # Python vs C++ across all three presets
 python tools/doc_bench.py         # PDF/DOCX container-aware results
@@ -78,11 +82,12 @@ Regular accounts self-register at `/register` and get the `user` role.
 ### Resetting the database
 
 ```bash
-python -c "import db; db.reset_db()"     # DESTRUCTIVE: wipes users + history
+python -c "import db; db.reset_db()"     # DESTRUCTIVE: users, history, stored AFC files
 ```
 
-Deleting `afc_app.sqlite3` (plus any `-wal`/`-shm` files) does the same. There
-is no remote copy — see `SCOPE_NOTES.md` §4.
+Use the command rather than deleting SQLite by hand: it also removes opaque
+compressed results from the configured private result directory. There is no
+remote copy — see `SCOPE_NOTES.md` §4.
 
 ### Rebuilding the stylesheet
 
@@ -100,14 +105,10 @@ combined "compress or decompress?" upload box, so a first-time user picks the
 page that names the operation they want:
 
 ```text
-Dashboard
-Analytics
-History
-Compare
-────────────────
 Compress      normal file → .afc
 Decompress    .afc → original file
-────────────────
+Files         stored AFC results and processing history
+About         method and repository-backed evidence
 Settings
 ```
 
@@ -165,25 +166,18 @@ or a finished batch. The PDF button opens a print-styled page — use your
 browser's "Save as PDF". Batch buttons export only that run
 (`?batch_id=…`); the dashboard buttons export your whole history.
 
-**Files & History** (`/files`). Every file you have processed, sortable, with
-export buttons.
+**Files** (`/files`). Processing history is searchable and sortable. Every
+durable `.afc` or `.afcpak` result has owner-scoped Download and Delete actions.
 
 **Admin** (admin role only): `/admin/users` lists accounts with per-user
 totals and lets you enable/disable an account; `/admin/audit` shows logins,
 failed logins and admin actions. Non-admins receive a 403.
 
-## Analytics & algorithm showcase (Part 2)
+## Algorithm inspection (surviving Part 2 features)
 
-**Analytics** (`/analytics`) — stat cards (files, average ratio, space saved,
-estimated transfer time saved), a ratio-over-time chart comparing AFC against
-gzip and single-tier Huffman, a file-type breakdown, and a system status panel.
-Admins get a *system-wide* checkbox; everyone else sees only their own rows.
-
-> The gzip and Huffman lines are **reference measurements shown for context**.
-> gzip is an LZ77+Huffman codec and is never used to produce output here. Where
-> AFC is behind, the chart shows it. References are measured only for files up
-> to `REFERENCE_CODEC_MAX_BYTES` (8 MB); larger files leave a gap in the chart
-> rather than a fabricated value.
+The former analytics page and `/api/analytics/*` views were removed to keep
+the interface focused on compression, restoration, files, and evidence. The
+underlying `compression_history` data and report exports remain intact.
 
 **Compare** (`/compare`) — pick two history entries and diff sizes, ratio,
 saved %, duration, engine, container and preset side by side.
@@ -228,10 +222,42 @@ adjustable with `?depth=` on `/api/tree/<token>` (4–12, default 9).
 > files x 3 presets). Wall-clock times are now directly comparable across
 > presets. See `CHANGES_v7.md` §1-3 for the root cause and the measurements.
 
-### Dark mode
+### PDF and DOCX component processing
 
-Toggle in the sidebar. The preference lives in `localStorage` only and is never
-sent to the server, consistent with the local/non-cloud delimitation.
+The user uploads a normal `.pdf` or `.docx`; extraction and routing are fully
+automatic.
+
+* **PDF:** object/page-content inventory identifies stream payloads. PDF
+  syntax and suitable unfiltered content are pooled into one Hybrid-Huffman
+  call; JPEG/JPX and high-entropy payloads stay verbatim. Suitable textual
+  `/FlateDecode` page/content streams can be exposed as expanded source plus
+  an exact zlib/DEFLATE-token recipe in **AFC6**. No stream is re-deflated.
+  For large PDFs, a bounded early viability probe declines AFC6 when sampled
+  expanded source plus its exact recipe already exceeds the encoded streams
+  by more than 4x; the unchanged AFC3/plain candidates still process every
+  original byte. This prevents token analysis for a demonstrably losing
+  candidate without changing the codec.
+* **DOCX/OOXML:** the ZIP central directory identifies members by their real
+  names and methods, including `word/document.xml`. STORED XML is directly
+  pooled. For suitable method-8 XML, `deflate_tokens.py` parses the producer's
+  existing blocks/tokens into plain XML plus an exact reconstruction recipe;
+  both go through Hybrid-Huffman in **AFC4**. It does not search for DEFLATE
+  matches or build a second compressed stream.
+* **Global guard:** AFC3/AFC4/AFC6 is emitted only when the complete wrapper is
+  smaller than the unchanged whole-file AFC1/AFC2 result. Ordinary Word XML
+  is often already very compact, so it is correctly preserved when exposing
+  it would lose. This is a measured limitation, not hidden as an improvement.
+
+All wrappers reconstruct the original PDF/DOCX bytes exactly; the suite and
+document benchmark compare bytes and SHA-256, including two-cycle tests and
+old AFC1/AFC2 decoding.
+
+### Light-first interface and dark mode
+
+The 1.3 interface defaults to a brighter high-contrast canvas, clearer cards,
+larger upload targets and visible keyboard focus. Dark mode remains available
+from the sidebar. The preference lives in `localStorage` only and is never sent
+to the server, consistent with the local/non-cloud delimitation.
 
 
 ## File size limits
@@ -254,18 +280,20 @@ every file in the thesis corpus.
 ## Running the tests
 
 ```bash
-python tests/test_app.py      # 214 checks: auth, roles, round trips, archives,
-                              # size policy, reports, isolation, analytics,
-                              # entropy, tree, attribution, presets
+python tests/test_app.py      # auth/web/storage, native equivalence,
+                              # AFC1-AFC6, PDF/DOCX, byte equality + SHA-256
 python tools/run_verification.py          # engine round trips (unchanged)
 python tools/size_policy_bench.py --quick # size/memory smoke test
 ```
 
 ## Privacy
 
-Everything is local: the app binds to `127.0.0.1`, makes no outbound requests,
-and stores only *metadata* in SQLite. Compressed output and extracted files
-live in memory for the session and are never written to disk by the server.
+Everything is local: the app binds to `127.0.0.1` and makes no outbound
+requests. Account/history metadata stays in SQLite. Only produced compressed
+`.afc` and `.afcpak` artifacts are persisted under the private
+`RESULT_STORAGE_DIR`, with opaque disk names, owner checks, a configured quota,
+and SHA-256 verification before every download. Uploaded originals,
+decompressed originals, and extracted archive members stay in memory only.
 
 ---
 
@@ -307,16 +335,17 @@ afc2.NATIVE   # True when the C++ core is active
 | `AFC_WebApp.html` | standalone browser app (WASM core if present, JS otherwise) |
 | `app.py` | Flask app factory + page/API routes (map at top of file) |
 | `config.py` | all tunables incl. size policy — the only place limits live |
-| `db.py`, `schema.sql` | local SQLite: users, history, audit, login attempts |
+| `db.py`, `schema.sql` | local SQLite: users, history, durable-artifact ownership, audit, login attempts, and the session epoch that invalidates cookies after a destructive reset |
 | `auth.py`, `admin.py` | auth blueprint (login/roles) and admin blueprint |
 | `afcpak.py` | `.afcpak` archive container (manifest + AFC payloads, no DEFLATE) |
 | `templates/`, `static/` | responsive dashboard; `compress.html`/`decompress.html` are the two separate workflow pages, with `compress.js`/`decompress.js` driving them and `queue.js` the multi-file panes |
 | `filetypes.py` | content-based type detection; recovers the original extension on decompress. Compresses nothing |
 | `analysis.py` | read-only entropy / container / tree / attribution analysis |
 | `presets.py` | Fast / Balanced / Maximum tunable presets |
-| `tests/test_app.py` | 214-check end-to-end suite (Parts 1 + 2, page split, V7) |
+| `tests/test_app.py` | 366-check end-to-end suite (native presets, AFC1-AFC6, web, integrity and document paths) |
 | `tools/native_doctor.py` | [v7] diagnoses why the native core is or is not loaded |
-| `containers.py` | [v7] container-aware PDF/DOCX segmentation. Routes components to the existing engine; compresses nothing itself |
+| `containers.py` | PDF/OOXML inventory, exact tiling, AFC3/AFC4/AFC6 routing and whole-file size guards |
+| `deflate_tokens.py` | Reversible parser/serializer for existing DOCX member tokens; makes XML available to Hybrid-Huffman without adding a compressor |
 | `tools/` | corpus generator, verification suite, size benchmark, CSS + WASM builds |
 | `benchmarks/` | corpus, Canterbury files, harness, v3 snapshot, result CSVs |
 | `CHANGES.md` | web app (Part 1) changelog |
@@ -329,7 +358,15 @@ afc2.NATIVE   # True when the C++ core is active
 ## Build
 
 The native library is **optional** — everything works in pure Python without
-it. `afc_native.py` tries to build it once automatically if `g++` is on PATH.
+it. A verified, static 64-bit Windows build now ships as `afc_kernels.dll`, so
+the normal Windows x64/Python x64 checkout uses C++ immediately even when no
+compiler is installed. Its provenance, exports, dependencies and SHA-256 are
+recorded in `NATIVE_WINDOWS_X64.md`.
+
+On other platforms, or when the prebuilt artifact does not match Python's
+architecture, `afc_native.py` tries to build the library once automatically
+with `g++`, `clang++` or MSVC and otherwise falls back to the Python reference.
+Run `python -m afc_native --diagnose` to verify the backend actually loaded.
 
 ### Linux / macOS
 
@@ -403,7 +440,7 @@ Both web apps compress and decompress, but they expose it differently:
 
 Dashboard results show original/restored sizes, space saved, ratio,
 compression or decompression time, a SHA-verified lossless badge, the engine
-badge (C++ native / pure Python), the container badge (AFC1 or AFC2), and a
+badge (C++ native / pure Python), the container badge (AFC1-AFC6), and a
 download link.
 
 > **Offline note:** the dashboard's Tailwind build is local
@@ -519,4 +556,22 @@ dictionary entries optionally coded with the literal Huffman codes (flag byte
 picks whichever is smaller), then the bitstream. Selected by `--format afc2`,
 or by `--format auto` when it is strictly smaller.
 
-Every decoder in this repository reads both.
+**AFC3** (component-aware): a segment manifest, verbatim opaque bytes, and one
+ordinary AFC1/AFC2 inner container for pooled PDF/OOXML structure.
+
+**AFC4** (DOCX XML component-aware): extends the outer manifest with exact
+transformed-member records. Plain XML and its reversible token recipe live in
+the ordinary AFC1/AFC2 inner Hybrid-Huffman container.
+
+**AFC5** (self-verifying envelope): stores original length and SHA-256, payload
+length and SHA-256, and a safe original basename around an AFC payload. This
+makes verification self-contained instead of relying on database history.
+
+**AFC6** (PDF Flate component-aware): uses transformed records for eligible
+RFC-1950 zlib-wrapped page/content streams. Expanded source plus the producer's
+exact zlib/DEFLATE-token recipe goes through Hybrid-Huffman; images, fonts and
+unsupported/high-entropy streams remain byte-for-byte raw.
+
+`afc2.decompress_bytes` and the Flask app read AFC1-AFC6. The legacy
+`afc.py`, JavaScript and native core remain AFC1/AFC2 decoders; they reject the
+new outer magics cleanly instead of misinterpreting them.
