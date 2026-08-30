@@ -94,6 +94,14 @@ describe('create', () => {
     expect(second.id).not.toBe(first.id)
   })
 
+  it('does not blow up on an empty request body', async () => {
+    // `express.json()` hands over `{}` for an empty body, and `null` for a
+    // literal `null` payload. Both belong to the database's NOT NULL rules,
+    // not to a TypeError.
+    await expect(create()).rejects.toThrow()
+    await expect(create(null)).rejects.toThrow()
+  })
+
   it('rejects a sighting with no location', async () => {
     await expect(create({ description: 'Something moved' })).rejects.toThrow()
   })
@@ -189,6 +197,8 @@ describe('update', () => {
     const saved = await create(aSighting())
 
     expect(await update(saved.id, {})).toMatchObject({ id: saved.id, location: 'SJH 7th floor' })
+    expect(await update(saved.id)).toMatchObject({ id: saved.id, location: 'SJH 7th floor' })
+    expect(await update(saved.id, null)).toMatchObject({ id: saved.id, location: 'SJH 7th floor' })
   })
 })
 

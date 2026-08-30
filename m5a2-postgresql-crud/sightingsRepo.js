@@ -95,18 +95,14 @@ export async function createSchema() {
  * @param {Date|string} [sighting.sightedAt] When it happened; defaults to now.
  * @returns {Promise<object>} The row that was stored.
  */
-export async function create(sighting = {}) {
+export async function create(sighting) {
+  const { location, description, witness, spookiness, sightedAt } = sighting ?? {}
+
   const { rows } = await query(
     `INSERT INTO sightings (location, description, witness, spookiness, sighted_at)
      VALUES ($1, $2, $3, $4, COALESCE($5, now()))
      RETURNING ${COLUMNS}`,
-    [
-      sighting.location,
-      sighting.description,
-      sighting.witness ?? null,
-      sighting.spookiness ?? 1,
-      sighting.sightedAt ?? null,
-    ],
+    [location, description, witness ?? null, spookiness ?? 1, sightedAt ?? null],
   )
   return rows[0]
 }
@@ -148,7 +144,7 @@ export async function getById(id) {
  * @returns {Promise<object|null>} The updated row, or `null` when no row has
  *   that id.
  */
-export async function update(id, changes = {}) {
+export async function update(id, changes) {
   const key = toId(id)
   if (key === null) return null
 
@@ -156,7 +152,7 @@ export async function update(id, changes = {}) {
   const values = []
 
   for (const [field, column] of UPDATABLE_COLUMNS) {
-    if (changes[field] === undefined) continue
+    if (changes?.[field] === undefined) continue
     values.push(changes[field])
     // `column` is from the whitelist above; the value is always a placeholder.
     assignments.push(`${column} = $${values.length}`)
