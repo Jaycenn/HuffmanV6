@@ -1,0 +1,376 @@
+<title>6APSI Final Shortlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+  :root {
+    --paper:      #F7F8FA;
+    --card:       #FFFFFF;
+    --ink:        #16202B;
+    --ink-2:      #5A6672;
+    --ink-3:      #8593A0;
+    --rule:       #DDE3EA;
+    --rule-firm:  #C3CDD6;
+    --accent:     #1F5F6B;
+    --lean:       #A6631B;
+    --lean-wash:  #FBF4EA;
+
+    --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --font-body:    "Source Serif 4", Georgia, "Times New Roman", serif;
+    --font-mono:    "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #12171C;
+      --card:       #1A2027;
+      --ink:        #E6EBF0;
+      --ink-2:      #9AA8B4;
+      --ink-3:      #74828E;
+      --rule:       #2A333C;
+      --rule-firm:  #3B4650;
+      --accent:     #6FC4CF;
+      --lean:       #E0A45C;
+      --lean-wash:  #241C12;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:      #12171C;
+    --card:       #1A2027;
+    --ink:        #E6EBF0;
+    --ink-2:      #9AA8B4;
+    --ink-3:      #74828E;
+    --rule:       #2A333C;
+    --rule-firm:  #3B4650;
+    --accent:     #6FC4CF;
+    --lean:       #E0A45C;
+    --lean-wash:  #241C12;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sheet {
+    max-width: 47rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 4.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  /* ---- masthead ---- */
+
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid var(--rule-firm);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 5.5vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-3);
+  }
+
+  .meta span { white-space: nowrap; }
+
+  .standfirst {
+    font-size: 1.02rem;
+    color: var(--ink-2);
+    max-width: 34em;
+    margin: 0;
+  }
+
+  /* ---- ideas ---- */
+
+  .ideas {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .idea {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 1.4rem 1.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .idea-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    padding: 0.32rem 0.5rem;
+    flex: none;
+  }
+
+  .idea--lean .tag {
+    color: var(--lean);
+    border-color: var(--lean);
+  }
+
+  .idea-title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    flex: 1 1 auto;
+  }
+
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lean);
+    background: var(--lean-wash);
+    border-radius: 2px;
+    padding: 0.28rem 0.45rem;
+    flex: none;
+  }
+
+  /* ---- field grid ---- */
+
+  .fields {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.35rem 1.25rem;
+    padding: 0.62rem 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .row:first-child { border-top: none; padding-top: 0; }
+  .row:last-child  { padding-bottom: 0; }
+
+  .fields dt {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-top: 0.28em;
+  }
+
+  .fields dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .fields dd em {
+    font-style: normal;
+    color: var(--ink-2);
+  }
+
+  /* ---- lean ---- */
+
+  .lean {
+    background: var(--lean-wash);
+    border-left: 3px solid var(--lean);
+    border-radius: 0 3px 3px 0;
+    padding: 1.15rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .lean .eyebrow { color: var(--lean); }
+
+  .lean p {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .pick {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--lean);
+  }
+
+  .lean .caveat {
+    font-size: 0.88rem;
+    color: var(--ink-2);
+  }
+
+  /* ---- footer ---- */
+
+  .ask {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 30rem) {
+    .sheet { padding: 2.5rem 1.1rem 3.5rem; }
+    .row { grid-template-columns: 1fr; gap: 0.15rem; }
+    .fields dt { padding-top: 0; }
+  }
+</style>
+
+<main class="sheet">
+
+  <header class="masthead">
+    <div class="eyebrow">6APSI &middot; Final project &middot; Activity 0</div>
+    <h1>Three ideas, and the one I lean toward</h1>
+    <div class="meta">
+      <span>Jaycen Carreon</span>
+      <span>Class 2209</span>
+      <span>React &middot; Express &middot; PostgreSQL</span>
+    </div>
+  </header>
+
+  <p class="standfirst">Three candidates, five lines each, as asked. Reply with the letter.</p>
+
+  <section class="ideas">
+
+    <article class="idea idea--lean">
+      <div class="idea-head">
+        <span class="tag">A</span>
+        <h2 class="idea-title">MileMark</h2>
+        <span class="chip">Leaning</span>
+      </div>
+      <dl class="fields">
+        <div class="row">
+          <dt>Does</dt>
+          <dd>Tracks the kilometres on each pair of running shoes and flags a pair when it is due to be retired.</dd>
+        </div>
+        <div class="row">
+          <dt>For</dt>
+          <dd>Runners who rotate two or more pairs &mdash; starting with the group I run with.</dd>
+        </div>
+        <div class="row">
+          <dt>Main action</dt>
+          <dd>Log a run and assign it to a pair.</dd>
+        </div>
+        <div class="row">
+          <dt>Stores</dt>
+          <dd>Users; shoes <em>(model, purchase date, km limit)</em>; runs <em>(date, distance, shoe)</em>.</dd>
+        </div>
+      </dl>
+    </article>
+
+    <article class="idea">
+      <div class="idea-head">
+        <span class="tag">B</span>
+        <h2 class="idea-title">StallBoard</h2>
+      </div>
+      <dl class="fields">
+        <div class="row">
+          <dt>Does</dt>
+          <dd>Shows which canteen stalls still have which dishes today, kept current by the stall staff themselves.</dd>
+        </div>
+        <div class="row">
+          <dt>For</dt>
+          <dd>HAU students deciding where to eat before walking down, and the stall staff who post the board.</dd>
+        </div>
+        <div class="row">
+          <dt>Main action</dt>
+          <dd>A student checks today's board; staff mark a dish sold out.</dd>
+        </div>
+        <div class="row">
+          <dt>Stores</dt>
+          <dd>Stalls; menu items <em>(name, price)</em>; one availability row per item per day.</dd>
+        </div>
+      </dl>
+    </article>
+
+    <article class="idea">
+      <div class="idea-head">
+        <span class="tag">C</span>
+        <h2 class="idea-title">AdviserDesk</h2>
+      </div>
+      <dl class="fields">
+        <div class="row">
+          <dt>Does</dt>
+          <dd>Lets thesis advisers post open consultation slots and lets students claim one without double-booking.</dd>
+        </div>
+        <div class="row">
+          <dt>For</dt>
+          <dd>CS thesis students and advisers in my own cohort, who currently book through a group chat.</dd>
+        </div>
+        <div class="row">
+          <dt>Main action</dt>
+          <dd>Pick an open slot and book it.</dd>
+        </div>
+        <div class="row">
+          <dt>Stores</dt>
+          <dd>Advisers; slots <em>(date, time, capacity)</em>; bookings <em>(student, slot, status)</em>.</dd>
+        </div>
+      </dl>
+    </article>
+
+  </section>
+
+  <section class="lean">
+    <div class="eyebrow">Where I lean</div>
+    <p><span class="pick">A</span> &mdash; smallest data model of the three, and the one rule that matters, kilometres against a retirement limit, is a real computed feature instead of plain CRUD.</p>
+    <p class="caveat">Worth flagging: I have an old prototype of A from outside this course. I would rebuild it on this stack, not hand that in.</p>
+  </section>
+
+  <footer class="ask">
+    Reply here &mdash; approved, approved with a cut, or not yet.
+  </footer>
+
+</main>
