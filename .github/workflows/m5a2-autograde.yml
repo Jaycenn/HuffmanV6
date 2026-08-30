@@ -1,0 +1,54 @@
+name: Autograde (m5a2 PostgreSQL CRUD)
+
+# Scoped to the activity directory so pushes to the Python project don't run it.
+on:
+  push:
+    paths:
+      - 'm5a2-postgresql-crud/**'
+      - '.github/workflows/m5a2-autograde.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: m5a2-postgresql-crud
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: m5a2-postgresql-crud/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npx vitest run --reporter=default --reporter=json --outputFile=test-results.json
+
+      - name: Write grading summary
+        if: always()
+        run: |
+          node <<'SUMMARY' >> "$GITHUB_STEP_SUMMARY"
+          const fs = require('fs');
+          let r;
+          try { r = JSON.parse(fs.readFileSync('test-results.json', 'utf8')); }
+          catch { console.log('## ❌ Tests did not run (build/install error)'); process.exit(0); }
+
+          const tests = r.testResults.flatMap(f => f.assertionResults);
+          const passed = tests.filter(t => t.status === 'passed').length;
+          const total = tests.length;
+
+          console.log(`## ${passed === total ? '✅' : '❌'} ${passed} / ${total} tests passed`);
+          console.log('');
+          console.log('| Result | Test |');
+          console.log('| --- | --- |');
+          for (const t of tests) {
+            const icon = t.status === 'passed' ? '✅' : '❌';
+            console.log(`| ${icon} | ${t.fullName || t.title} |`);
+          }
+          SUMMARY

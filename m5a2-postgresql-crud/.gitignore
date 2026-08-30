@@ -1,0 +1,5 @@
+node_modules/
+
+# The autograde workflow runs `npm ci`, so the lockfile must be committed.
+# (The repository root ignores package-lock.json; this re-includes ours.)
+!package-lock.json
